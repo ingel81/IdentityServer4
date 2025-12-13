@@ -5,7 +5,17 @@
       "Bash(git checkout:*)",
       "Bash(dotnet build:*)",
       "WebSearch",
-      "Bash(powershell -Command:*)"
+      "Bash(powershell -Command:*)",
+      "WebFetch(domain:blog.duendesoftware.com)",
+      "WebFetch(domain:duendesoftware.com)",
+      "Bash(dotnet test:*)",
+      "Bash(git -C \"D:\\id4\\IdentityServer4\" status)",
+      "Bash(git -C \"D:\\id4\\IdentityServer4\" checkout -b cve-2024-39694-fix)",
+      "Bash(git -C \"D:\\id4\\IdentityServer4\" diff --stat)",
+      "Bash(git -C \"D:\\id4\\IdentityServer4\" log -3 --oneline)",
+      "Bash(git -C \"D:\\id4\\IdentityServer4\" add \"src/IdentityServer4/src/Extensions/StringsExtensions.cs\" \"src/IdentityServer4/test/IdentityServer.UnitTests/Extensions/StringExtensionsTests.cs\" \"NET10_MIGRATION.md\")",
+      "Bash(git -C \"D:\\id4\\IdentityServer4\" commit -m \"$(cat <<''EOF''\nFix CVE-2024-39694: Open Redirect via control characters in URLs\n\nAdd control character validation to IsLocalUrl() method to prevent\nopen redirect attacks using URLs like /\\t/evil.com or /\\n/http://evil.com\n\nChanges:\n- Add char.IsControl() check in StringsExtensions.IsLocalUrl()\n- Add 25 new unit tests for IsLocalUrl() including CVE test cases\n- Update NET10_MIGRATION.md with security fix documentation\n\nCVSS Score: 4.7 (Medium)\nEOF\n)\")",
+      "Bash(git -C \"D:\\id4\\IdentityServer4\" log -1 --stat)"
     ]
   }
 }
