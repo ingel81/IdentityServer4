@@ -47,11 +47,7 @@ namespace IdentityServer4.EntityFramework.Services
             // doing this here and not in the ctor because: https://github.com/aspnet/CORS/issues/105
             var dbContext = _context.HttpContext.RequestServices.GetRequiredService<IConfigurationDbContext>();
 
-            var query = from o in dbContext.ClientCorsOrigins
-                        where o.Origin == origin
-                        select o;
-            
-            var isAllowed = await query.AnyAsync();
+            var isAllowed = await EntityFrameworkQueryableExtensions.AnyAsync(dbContext.ClientCorsOrigins, o => o.Origin == origin);
 
             _logger.LogDebug("Origin {origin} is allowed: {originAllowed}", origin, isAllowed);
 

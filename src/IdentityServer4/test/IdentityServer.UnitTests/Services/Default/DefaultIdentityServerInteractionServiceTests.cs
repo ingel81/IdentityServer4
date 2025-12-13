@@ -110,15 +110,15 @@ namespace IdentityServer.UnitTests.Services.Default
         }
 
         [Fact]
-        public void GrantConsentAsync_should_throw_if_granted_and_no_subject()
+        public async Task GrantConsentAsync_should_throw_if_granted_and_no_subject()
         {
             Func<Task> act = () => _subject.GrantConsentAsync(
-                new AuthorizationRequest(), 
-                new ConsentResponse() { ScopesValuesConsented = new[] { "openid" } }, 
+                new AuthorizationRequest(),
+                new ConsentResponse() { ScopesValuesConsented = new[] { "openid" } },
                 null);
 
-            act.Should().Throw<ArgumentNullException>()
-                .And.Message.Should().Contain("subject");
+            var ex = await act.Should().ThrowAsync<ArgumentNullException>();
+            ex.And.Message.Should().Contain("subject");
         }
 
         [Fact]

@@ -4,6 +4,7 @@
 
 using AutoMapper;
 using IdentityServer4.Models;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace IdentityServer4.EntityFramework.Mappers
 {
@@ -12,13 +13,26 @@ namespace IdentityServer4.EntityFramework.Mappers
     /// </summary>
     public static class PersistedGrantMappers
     {
-        static PersistedGrantMappers()
-        {
-            Mapper = new MapperConfiguration(cfg =>cfg.AddProfile<PersistedGrantMapperProfile>())
-                .CreateMapper();
-        }
+        private static IMapper _mapper;
+        private static readonly object _lock = new object();
 
-        internal static IMapper Mapper { get; }
+        internal static IMapper Mapper
+        {
+            get
+            {
+                if (_mapper == null)
+                {
+                    lock (_lock)
+                    {
+                        var config = new MapperConfigurationExpression();
+                        config.AddProfile<PersistedGrantMapperProfile>();
+                        _mapper ??= new MapperConfiguration(config, NullLoggerFactory.Instance).CreateMapper();
+                    }
+                }
+                return _mapper;
+            }
+            set => _mapper = value;
+        }
 
         /// <summary>
         /// Maps an entity to a model.

@@ -3,6 +3,7 @@
 
 
 using AutoMapper;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace IdentityServer4.EntityFramework.Mappers
 {
@@ -11,13 +12,26 @@ namespace IdentityServer4.EntityFramework.Mappers
     /// </summary>
     public static class ClientMappers
     {
-        static ClientMappers()
-        {
-            Mapper = new MapperConfiguration(cfg => cfg.AddProfile<ClientMapperProfile>())
-                .CreateMapper();
-        }
+        private static IMapper _mapper;
+        private static readonly object _lock = new object();
 
-        internal static IMapper Mapper { get; }
+        internal static IMapper Mapper
+        {
+            get
+            {
+                if (_mapper == null)
+                {
+                    lock (_lock)
+                    {
+                        var config = new MapperConfigurationExpression();
+                        config.AddProfile<ClientMapperProfile>();
+                        _mapper ??= new MapperConfiguration(config, NullLoggerFactory.Instance).CreateMapper();
+                    }
+                }
+                return _mapper;
+            }
+            set => _mapper = value;
+        }
 
         /// <summary>
         /// Maps an entity to a model.
