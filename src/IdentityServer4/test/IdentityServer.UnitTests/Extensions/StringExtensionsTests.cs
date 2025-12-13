@@ -1,4 +1,5 @@
-﻿using IdentityServer4.Extensions;
+﻿using FluentAssertions;
+using IdentityServer4.Extensions;
 using Xunit;
 
 namespace IdentityServer.UnitTests.Extensions
@@ -10,6 +11,63 @@ namespace IdentityServer.UnitTests.Extensions
             var actualOrigin = inputUrl.GetOrigin();
             Assert.Equal(expectedOrigin, actualOrigin);
         }
+
+        #region IsLocalUrl Tests
+
+        [Theory]
+        [InlineData("/")]
+        [InlineData("/foo")]
+        [InlineData("/foo/bar")]
+        [InlineData("/foo/bar?query=1")]
+        public void IsLocalUrl_WithValidLocalUrls_ReturnsTrue(string url)
+        {
+            url.IsLocalUrl().Should().BeTrue();
+        }
+
+        [Theory]
+        [InlineData("~/")]
+        [InlineData("~/foo")]
+        [InlineData("~/foo/bar")]
+        public void IsLocalUrl_WithTildeSlashUrls_ReturnsTrue(string url)
+        {
+            url.IsLocalUrl().Should().BeTrue();
+        }
+
+        [Theory]
+        [InlineData(null)]
+        [InlineData("")]
+        [InlineData("http://evil.com")]
+        [InlineData("https://evil.com")]
+        [InlineData("//evil.com")]
+        [InlineData("/\\evil.com")]
+        [InlineData("~//evil.com")]
+        [InlineData("~/\\evil.com")]
+        public void IsLocalUrl_WithInvalidUrls_ReturnsFalse(string url)
+        {
+            url.IsLocalUrl().Should().BeFalse();
+        }
+
+        // CVE-2024-39694: Control character tests
+        [Theory]
+        [InlineData("/\t/evil.com")]
+        [InlineData("/\n/evil.com")]
+        [InlineData("/\r/evil.com")]
+        [InlineData("/foo\tbar")]
+        [InlineData("/foo\nbar")]
+        [InlineData("/foo\rbar")]
+        [InlineData("/\t")]
+        [InlineData("/\0foo")]
+        [InlineData("~/\tfoo")]
+        [InlineData("~/\nfoo")]
+        public void IsLocalUrl_WithControlCharacters_ReturnsFalse(string url)
+        {
+            // This test validates the fix for CVE-2024-39694
+            // Control characters in URLs could be interpreted by browsers
+            // and lead to open redirect vulnerabilities
+            url.IsLocalUrl().Should().BeFalse();
+        }
+
+        #endregion
 
         [Fact]
         public void TestGetOrigin()

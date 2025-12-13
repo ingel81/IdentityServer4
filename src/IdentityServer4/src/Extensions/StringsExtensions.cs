@@ -151,6 +151,16 @@ namespace IdentityServer4.Extensions
                 return false;
             }
 
+            // CVE-2024-39694: Reject URLs containing control characters
+            // that could be interpreted by browsers as redirects
+            for (int i = 0; i < url.Length; i++)
+            {
+                if (char.IsControl(url[i]))
+                {
+                    return false;
+                }
+            }
+
             // Allows "/" or "/foo" but not "//" or "/\".
             if (url[0] == '/')
             {

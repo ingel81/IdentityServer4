@@ -31,7 +31,7 @@
 │                    │                    │                    │                    │
 │    📁 DATEIEN      │    ✅ TESTS        │    📦 PAKETE       │    🔧 FIXES        │
 │                    │                    │                    │                    │
-│        42          │       724          │        12          │        6           │
+│        43          │       749          │        12          │        7           │
 │    modifiziert     │    bestanden       │    aktualisiert    │  Breaking Changes  │
 │                    │                    │                    │                    │
 └────────────────────┴────────────────────┴────────────────────┴────────────────────┘
@@ -402,12 +402,81 @@ IdentityServer4/
 │                                                                              │
 │   ██████████████████████████████████████████████████████████████ 100%       │
 │                                                                              │
-│   Bestanden!   Fehler: 0   Erfolgreich: 724   Übersprungen: 0               │
+│   Bestanden!   Fehler: 0   Erfolgreich: 749   Übersprungen: 0               │
 │                                                                              │
 │   Dauer: 567 ms                                                              │
 │                                                                              │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
+
+---
+
+## Security Fix — CVE-2024-39694 (Open Redirect)
+
+> **CVSS Score:** 4.7 (Medium) — Behoben in dieser Migration
+
+### Problem
+
+Die `IsLocalUrl()` Methode validierte URLs nicht auf Steuerzeichen. URLs wie `/\t/evil.com` oder `/\n/http://evil.com` wurden als "lokal" akzeptiert, konnten aber von Browsern als externe Redirects interpretiert werden.
+
+```
+📍 Betroffene Datei:
+   └── src/IdentityServer4/src/Extensions/StringsExtensions.cs
+```
+
+```csharp
+// ══════════════════════════════════════════════════════════════════════════
+// ✅ FIX — Steuerzeichen-Prüfung hinzugefügt
+// ══════════════════════════════════════════════════════════════════════════
+
+[DebuggerStepThrough]
+public static bool IsLocalUrl(this string url)
+{
+    if (string.IsNullOrEmpty(url))
+    {
+        return false;
+    }
+
+    // CVE-2024-39694: Reject URLs containing control characters
+    // that could be interpreted by browsers as redirects
+    for (int i = 0; i < url.Length; i++)
+    {
+        if (char.IsControl(url[i]))
+        {
+            return false;       // 👈 Tab, Newline, Carriage Return → abgelehnt
+        }
+    }
+
+    // ... rest of validation
+}
+```
+
+### Neue Tests
+
+```csharp
+// ══════════════════════════════════════════════════════════════════════════
+// 🧪 Unit Tests für CVE-2024-39694
+// ══════════════════════════════════════════════════════════════════════════
+
+[Theory]
+[InlineData("/\t/evil.com")]    // Tab
+[InlineData("/\n/evil.com")]    // Newline
+[InlineData("/\r/evil.com")]    // Carriage Return
+[InlineData("/foo\tbar")]
+[InlineData("/\0foo")]          // Null char
+public void IsLocalUrl_WithControlCharacters_ReturnsFalse(string url)
+{
+    url.IsLocalUrl().Should().BeFalse();
+}
+```
+
+### Geschützte Komponenten
+
+Alle diese Stellen sind jetzt automatisch geschützt:
+- `OidcReturnUrlParser.IsValidReturnUrl()`
+- `HttpContextExtensions.GetIdentityServerRelativeUrl()`
+- `HttpResponseExtensions.RedirectToAbsoluteUrl()`
+- `EndSessionResult`, `LoginPageResult`, `CustomRedirectResult`
 
 ---
 
@@ -418,6 +487,8 @@ IdentityServer4/
 ║                                                                              ║
 ║                           IdentityServer4 läuft auf .NET 10                  ║
 ║                              mit AutoMapper 16.0.0                           ║
+║                                                                              ║
+║                        🔐 CVE-2024-39694 behoben                             ║
 ║                                                                              ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 ```
