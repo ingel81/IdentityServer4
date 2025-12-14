@@ -217,3 +217,44 @@ Die folgenden Features sind nicht vollständig getestet:
 2. **Custom Extension Grants** mit dynamischer Token-Lebensdauer
 
 Für Standard OAuth2/OIDC Flows (Authorization Code, Client Credentials, Resource Owner Password, Implicit) sind alle Tests bestanden.
+
+---
+
+## TODO: AutoMapper Lizenzproblem
+
+### Problem
+
+AutoMapper 16.0.0 hat seit v15 ein **duales Lizenzmodell (RPL-1.5 / Commercial)**:
+
+- **Kostenlos** nur für Unternehmen < $5 Mio. Jahresumsatz
+- **Kostenpflichtig** für größere Unternehmen
+
+### Betroffene Dateien
+
+| Datei | Mappings | Komplexität |
+|-------|----------|-------------|
+| `src/EntityFramework.Storage/src/Mappers/ClientMapperProfile.cs` | 10 | Hoch |
+| `src/EntityFramework.Storage/src/Mappers/ApiResourceMapperProfile.cs` | 5 | Mittel |
+| `src/EntityFramework.Storage/src/Mappers/IdentityResourceMapperProfile.cs` | 3 | Einfach |
+| `src/EntityFramework.Storage/src/Mappers/ScopeMapperProfile.cs` | 3 | Einfach |
+| `src/EntityFramework.Storage/src/Mappers/PersistedGrantMapperProfile.cs` | 1 | Einfach |
+
+Zusätzlich die Mapper-Klassen:
+- `ClientMappers.cs`, `ApiResourceMappers.cs`, `IdentityResourceMappers.cs`, `ScopeMappers.cs`, `PersistedGrantMappers.cs`
+
+### Lösungsoptionen
+
+| Option | Lizenz | Aufwand | Performance |
+|--------|--------|---------|-------------|
+| **Mapster** (empfohlen) | MIT | ~4h | Schneller als AutoMapper |
+| **Mapperly** | MIT | ~6h | Schnellste (Source Generator) |
+| **Manuelles Mapping** | Keine Dep. | ~12h | Optimal |
+
+### Empfehlung
+
+**Mapster** verwenden - ähnliche API wie AutoMapper, minimale Code-Änderungen erforderlich.
+
+```csharp
+// NuGet: Mapster statt AutoMapper
+// API ist sehr ähnlich, meist nur Namespace-Änderungen nötig
+```
