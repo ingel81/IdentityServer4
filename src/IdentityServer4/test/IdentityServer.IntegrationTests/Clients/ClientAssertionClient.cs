@@ -68,6 +68,7 @@ namespace IdentityServer.IntegrationTests.Clients
                 Address = TokenEndpoint,
 
                 ClientId = ClientId,
+                ClientCredentialStyle = ClientCredentialStyle.PostBody,
                 ClientAssertion =
                 {
                     Type = OidcConstants.ClientAssertionTypes.JwtBearer,
@@ -89,6 +90,7 @@ namespace IdentityServer.IntegrationTests.Clients
             {
                 Address = TokenEndpoint,
                 ClientId = "client",
+                ClientCredentialStyle = ClientCredentialStyle.PostBody,
 
                 ClientAssertion =
                 {
@@ -112,6 +114,7 @@ namespace IdentityServer.IntegrationTests.Clients
                 Address = TokenEndpoint,
 
                 ClientId = ClientId,
+                ClientCredentialStyle = ClientCredentialStyle.PostBody,
                 ClientAssertion =
                 {
                     Type = OidcConstants.ClientAssertionTypes.JwtBearer,
@@ -122,13 +125,14 @@ namespace IdentityServer.IntegrationTests.Clients
             });
 
             AssertValidToken(response);
-            
+
             // replay
             response = await _client.RequestClientCredentialsTokenAsync(new ClientCredentialsTokenRequest
             {
                 Address = TokenEndpoint,
 
                 ClientId = ClientId,
+                ClientCredentialStyle = ClientCredentialStyle.PostBody,
                 ClientAssertion =
                 {
                     Type = OidcConstants.ClientAssertionTypes.JwtBearer,
@@ -150,6 +154,7 @@ namespace IdentityServer.IntegrationTests.Clients
                 Address = TokenEndpoint,
 
                 ClientId = ClientId,
+                ClientCredentialStyle = ClientCredentialStyle.PostBody,
                 ClientAssertion =
                 {
                     Type = OidcConstants.ClientAssertionTypes.JwtBearer,
@@ -175,6 +180,7 @@ namespace IdentityServer.IntegrationTests.Clients
                 Address = TokenEndpoint,
 
                 ClientId = clientId,
+                ClientCredentialStyle = ClientCredentialStyle.PostBody,
                 ClientAssertion =
                 {
                     Type = OidcConstants.ClientAssertionTypes.JwtBearer,

@@ -320,6 +320,32 @@ namespace IdentityServer.IntegrationTests.Common
             string codeChallengeMethod = null,
             object extra = null)
         {
+            // IdentityModel now requires response_type, so we need to build URL manually when it's null
+            if (responseType == null)
+            {
+                var queryParams = new List<string>();
+                if (clientId != null) queryParams.Add($"client_id={Uri.EscapeDataString(clientId)}");
+                if (scope != null) queryParams.Add($"scope={Uri.EscapeDataString(scope)}");
+                if (redirectUri != null) queryParams.Add($"redirect_uri={Uri.EscapeDataString(redirectUri)}");
+                if (state != null) queryParams.Add($"state={Uri.EscapeDataString(state)}");
+                if (nonce != null) queryParams.Add($"nonce={Uri.EscapeDataString(nonce)}");
+                if (loginHint != null) queryParams.Add($"login_hint={Uri.EscapeDataString(loginHint)}");
+                if (acrValues != null) queryParams.Add($"acr_values={Uri.EscapeDataString(acrValues)}");
+                if (responseMode != null) queryParams.Add($"response_mode={Uri.EscapeDataString(responseMode)}");
+                if (codeChallenge != null) queryParams.Add($"code_challenge={Uri.EscapeDataString(codeChallenge)}");
+                if (codeChallengeMethod != null) queryParams.Add($"code_challenge_method={Uri.EscapeDataString(codeChallengeMethod)}");
+                if (extra != null)
+                {
+                    var parameters = Parameters.FromObject(extra);
+                    foreach (var p in parameters)
+                    {
+                        queryParams.Add($"{Uri.EscapeDataString(p.Key)}={Uri.EscapeDataString(p.Value)}");
+                    }
+                }
+                return AuthorizeEndpoint + (queryParams.Count > 0 ? "?" + string.Join("&", queryParams) : "");
+            }
+
+            var extraParams = extra != null ? Parameters.FromObject(extra) : null;
             var url = new RequestUrl(AuthorizeEndpoint).CreateAuthorizeUrl(
                 clientId: clientId,
                 responseType: responseType,
@@ -332,7 +358,7 @@ namespace IdentityServer.IntegrationTests.Common
                 responseMode: responseMode,
                 codeChallenge: codeChallenge,
                 codeChallengeMethod: codeChallengeMethod,
-                extra: extra);
+                extra: extraParams);
             return url;
         }
 
