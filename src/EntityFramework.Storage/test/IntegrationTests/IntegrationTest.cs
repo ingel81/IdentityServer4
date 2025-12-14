@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,7 @@ namespace IdentityServer4.EntityFramework.IntegrationTests
         where TDbContext : DbContext
     {
         public static readonly TheoryData<DbContextOptions<TDbContext>> TestDatabaseProviders;
+        public static readonly List<DbContextOptions<TDbContext>> TestDatabaseProvidersList;
         protected readonly TStoreOption StoreOptions = Activator.CreateInstance<TStoreOption>();
 
         static IntegrationTest()
@@ -26,31 +28,33 @@ namespace IdentityServer4.EntityFramework.IntegrationTests
                 .AddEnvironmentVariables()
                 .Build();
 
+            TestDatabaseProvidersList = new List<DbContextOptions<TDbContext>>();
+
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
                 Console.WriteLine($"Running Local Tests for {typeof(TClass).Name}");
 
-                TestDatabaseProviders = new TheoryData<DbContextOptions<TDbContext>>
-                {
-                    DatabaseProviderBuilder.BuildInMemory<TDbContext>(typeof(TClass).Name),
-                    //DatabaseProviderBuilder.BuildSqlite<TDbContext>(typeof(TClass).Name),
-                    //DatabaseProviderBuilder.BuildLocalDb<TDbContext>(typeof(TClass).Name)
-                };
+                TestDatabaseProvidersList.Add(DatabaseProviderBuilder.BuildInMemory<TDbContext>(typeof(TClass).Name));
+                //TestDatabaseProvidersList.Add(DatabaseProviderBuilder.BuildSqlite<TDbContext>(typeof(TClass).Name));
+                //TestDatabaseProvidersList.Add(DatabaseProviderBuilder.BuildLocalDb<TDbContext>(typeof(TClass).Name));
             }
             else
             {
-                TestDatabaseProviders = new TheoryData<DbContextOptions<TDbContext>>
-                {
-                    DatabaseProviderBuilder.BuildInMemory<TDbContext>(typeof(TClass).Name),
-                    DatabaseProviderBuilder.BuildSqlite<TDbContext>(typeof(TClass).Name)
-                };
+                TestDatabaseProvidersList.Add(DatabaseProviderBuilder.BuildInMemory<TDbContext>(typeof(TClass).Name));
+                TestDatabaseProvidersList.Add(DatabaseProviderBuilder.BuildSqlite<TDbContext>(typeof(TClass).Name));
                 Console.WriteLine("Skipping DB integration tests on non-Windows");
+            }
+
+            TestDatabaseProviders = new TheoryData<DbContextOptions<TDbContext>>();
+            foreach (var provider in TestDatabaseProvidersList)
+            {
+                TestDatabaseProviders.Add(provider);
             }
         }
 
         protected IntegrationTest(DatabaseProviderFixture<TDbContext> fixture)
         {
-            fixture.Options = TestDatabaseProviders.SelectMany(x => x.Select(y => (DbContextOptions<TDbContext>)y)).ToList();
+            fixture.Options = TestDatabaseProvidersList;
             fixture.StoreOptions = StoreOptions;
         }
     }

@@ -85,7 +85,7 @@ namespace IdentityServer4.Extensions
             }
             
             // deal with json types
-            // calling ToArray() to trigger JSON parsing once and so later 
+            // calling ToArray() to trigger JSON parsing once and so later
             // collection identity comparisons work for the anonymous type
             try
             {
@@ -102,13 +102,13 @@ namespace IdentityServer4.Extensions
 
                     if (group.Skip(1).Any())
                     {
-                        // add as array
-                        payload.Add(group.Key, group.Select(x => x.JsonValue).ToArray());
+                        // add as array - convert JTokens to native objects for Microsoft.IdentityModel 8.x compatibility
+                        payload.Add(group.Key, group.Select(x => ConvertJTokenToObject(x.JsonValue)).ToArray());
                     }
                     else
                     {
-                        // add just one
-                        payload.Add(group.Key, group.First().JsonValue);
+                        // add just one - convert JToken to native object for Microsoft.IdentityModel 8.x compatibility
+                        payload.Add(group.Key, ConvertJTokenToObject(group.First().JsonValue));
                     }
                 }
 
@@ -122,11 +122,14 @@ namespace IdentityServer4.Extensions
                             $"Can't add two claims where one is a JSON array and the other is not a JSON array ({group.Key})");
                     }
 
-                    var newArr = new List<JToken>();
+                    var newArr = new List<object>();
                     foreach (var arrays in group)
                     {
                         var arr = (JArray)arrays.JsonValue;
-                        newArr.AddRange(arr);
+                        foreach (var item in arr)
+                        {
+                            newArr.Add(ConvertJTokenToObject(item));
+                        }
                     }
 
                     // add just one array for the group/key/claim type
@@ -147,6 +150,33 @@ namespace IdentityServer4.Extensions
             {
                 logger.LogCritical(ex, "Error creating a JSON valued claim");
                 throw;
+            }
+        }
+
+        /// <summary>
+        /// Converts a Newtonsoft.Json JToken to a native .NET object for compatibility with Microsoft.IdentityModel 8.x
+        /// which uses System.Text.Json internally and doesn't properly serialize JToken objects.
+        /// </summary>
+        private static object ConvertJTokenToObject(JToken token)
+        {
+            switch (token.Type)
+            {
+                case JTokenType.Object:
+                    return ((JObject)token).ToObject<Dictionary<string, object>>();
+                case JTokenType.Array:
+                    return ((JArray)token).ToObject<List<object>>();
+                case JTokenType.String:
+                    return token.Value<string>();
+                case JTokenType.Integer:
+                    return token.Value<long>();
+                case JTokenType.Float:
+                    return token.Value<double>();
+                case JTokenType.Boolean:
+                    return token.Value<bool>();
+                case JTokenType.Null:
+                    return null;
+                default:
+                    return token.ToString();
             }
         }
     }

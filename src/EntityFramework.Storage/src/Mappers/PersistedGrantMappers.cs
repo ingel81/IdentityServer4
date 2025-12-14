@@ -24,9 +24,10 @@ namespace IdentityServer4.EntityFramework.Mappers
                 {
                     lock (_lock)
                     {
-                        var config = new MapperConfigurationExpression();
-                        config.AddProfile<PersistedGrantMapperProfile>();
-                        _mapper ??= new MapperConfiguration(config, NullLoggerFactory.Instance).CreateMapper();
+                        _mapper ??= new MapperConfiguration(cfg =>
+                        {
+                            cfg.AddProfile<PersistedGrantMapperProfile>();
+                        }, NullLoggerFactory.Instance).CreateMapper();
                     }
                 }
                 return _mapper;

@@ -484,7 +484,7 @@ namespace IdentityServer.IntegrationTests.Endpoints.Authorize
             _mockPipeline.LoginRequest.Should().BeNull();
         }
 
-        [Fact(Skip = "Complex JSON objects in JWT claims require investigation for .NET 10 compatibility")]
+        [Fact(Skip = "Complex JSON objects in JWT Request Objects - different code path, not related to CNF fix")]
         [Trait("Category", Category)]
         public async Task authorize_should_accept_complex_objects_in_request_object()
         {

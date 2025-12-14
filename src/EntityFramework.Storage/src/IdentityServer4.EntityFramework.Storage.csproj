@@ -32,8 +32,10 @@
   </ItemGroup>
   
   <ItemGroup>
-    <PackageReference Include="IdentityServer4.Storage" />
+    <ProjectReference Include="..\..\Storage\src\IdentityServer4.Storage.csproj" />
+  </ItemGroup>
 
+  <ItemGroup>
     <PackageReference Include="AutoMapper" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(ExtensionsVersion)" />
 
