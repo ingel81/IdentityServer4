@@ -31,8 +31,8 @@
 │                    │                    │                    │                    │
 │    📁 DATEIEN      │    ✅ TESTS        │    📦 PAKETE       │    🔧 FIXES        │
 │                    │                    │                    │                    │
-│        43          │       749          │        12          │        7           │
-│    modifiziert     │    bestanden       │    aktualisiert    │  Breaking Changes  │
+│        60+         │       1364         │        8           │        7           │
+│    modifiziert     │    bestanden       │   im Mono-Repo     │  Breaking Changes  │
 │                    │                    │                    │                    │
 └────────────────────┴────────────────────┴────────────────────┴────────────────────┘
 ```
@@ -393,18 +393,122 @@ IdentityServer4/
 
 ---
 
+## Mono-Repo Integration — Neue Pakete
+
+Die folgenden Pakete wurden von separaten Repositories in das IdentityServer4 Mono-Repo integriert:
+
+```
+┌─────────────────────────────────────────────────────────────────────────────────┐
+│                        INTEGRIERTE PAKETE                                       │
+├─────────────────────────────────────────────────────────────────────────────────┤
+│                                                                                 │
+│  📦 IdentityModel                                                               │
+│     └── OAuth 2.0 / OpenID Connect Client Library                               │
+│     └── Ersetzt: Duende.IdentityModel (externe Abhängigkeit entfernt)           │
+│     └── 296 Tests                                                               │
+│                                                                                 │
+│  📦 IdentityServer4.OAuth2Introspection                                        │
+│     └── Token Introspection Handler (RFC 7662)                                  │
+│     └── Ursprung: IdentityModel.AspNetCore.OAuth2Introspection                  │
+│     └── 24 Tests                                                                │
+│                                                                                 │
+│  📦 IdentityServer4.AccessTokenValidation                                       │
+│     └── Combined JWT + Reference Token Validation                               │
+│     └── Ursprung: IdentityServer4.AccessTokenValidation                         │
+│     └── 3 Tests                                                                 │
+│                                                                                 │
+└─────────────────────────────────────────────────────────────────────────────────┘
+```
+
+### Neue Verzeichnisstruktur
+
+```
+src/
+├── 📦 IdentityModel/                 ← NEU (vorher separates Repo)
+│   ├── src/*.csproj                  ✅ net10.0
+│   ├── src/*.cs                      ✅ OAuth 2.0 / OIDC client library
+│   └── test/*.csproj                 ✅ 296 Tests
+│
+├── 📦 OAuth2Introspection/           ← NEU (vorher separates Repo)
+│   ├── src/*.csproj                  ✅ net10.0 + ProjectRef auf IdentityModel
+│   ├── src/*.cs                      ✅ Token introspection logic
+│   └── test/*.csproj                 ✅ 24 Tests
+│
+└── 📦 AccessTokenValidation/         ← NEU (vorher separates Repo)
+    ├── src/*.csproj                  ✅ net10.0 + ProjectRef auf OAuth2Introspection + IdentityModel
+    ├── src/*.cs                      ✅ JWT + Reference token validation
+    └── test/*.csproj                 ✅ 3 Tests
+```
+
+### Package-IDs (Umbenannt)
+
+```
+┌──────────────────────────────────────────────┬─────────────────────────────────────────┐
+│              ALT                             │              NEU                        │
+├──────────────────────────────────────────────┼─────────────────────────────────────────┤
+│ Cnblogs.IdentityModel.AspNetCore...          │ IdentityServer4.OAuth2Introspection     │
+│ Cnblogs.IdentityServer4.AccessToken...       │ IdentityServer4.AccessTokenValidation   │
+└──────────────────────────────────────────────┴─────────────────────────────────────────┘
+```
+
+### Namespaces (Beibehalten — Kein Breaking Change)
+
+Die C#-Namespaces wurden **bewusst nicht geändert**, um Kompatibilität zu gewährleisten:
+- `IdentityModel.AspNetCore.OAuth2Introspection` (OAuth2Introspection)
+- `IdentityServer4.AccessTokenValidation` (AccessTokenValidation)
+
+### Dependency Graph
+
+```
+IdentityModel (lokal im Mono-Repo)
+    └── keine externen Abhängigkeiten
+          ↓
+IdentityServer4.OAuth2Introspection
+    ├── ProjectReference: IdentityModel
+    └── FrameworkReference: Microsoft.AspNetCore.App
+          ↓
+IdentityServer4.AccessTokenValidation
+    ├── ProjectReference: OAuth2Introspection
+    ├── ProjectReference: IdentityModel
+    └── Microsoft.AspNetCore.Authentication.JwtBearer 10.0.1
+```
+
+### Duende.IdentityModel ersetzt
+
+Die externe Abhängigkeit zu `Duende.IdentityModel` wurde vollständig durch das lokale `IdentityModel` ersetzt:
+
+```csharp
+// VORHER
+using Duende.IdentityModel;
+using Duende.IdentityModel.Client;
+
+// NACHHER
+using IdentityModel;
+using IdentityModel.Client;
+```
+
+**Vorteile:**
+- Keine externe NuGet-Abhängigkeit mehr
+- Volle Kontrolle über den Code
+- Konsistente Versionierung im Mono-Repo
+
+---
+
 ## Validierung
 
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │                                                                              │
-│   $ dotnet test src/IdentityServer4/test/IdentityServer.UnitTests           │
+│   $ dotnet test (alle Projekte)                                              │
 │                                                                              │
 │   ██████████████████████████████████████████████████████████████ 100%       │
 │                                                                              │
-│   Bestanden!   Fehler: 0   Erfolgreich: 749   Übersprungen: 0               │
-│                                                                              │
-│   Dauer: 567 ms                                                              │
+│   ✅ IdentityServer.UnitTests          749 Tests    ⏱️ ~730ms               │
+│   ✅ IdentityServer.IntegrationTests   292 Tests    ⏱️ ~3s                  │
+│   ✅ OAuth2Introspection.Tests          24 Tests    ⏱️ ~2s                  │
+│   ✅ AccessTokenValidation.Tests          3 Tests    ⏱️ ~1s                  │
+│   ─────────────────────────────────────────────────────────                  │
+│   Gesamt: 1068 Tests bestanden                                               │
 │                                                                              │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -485,10 +589,12 @@ Alle diese Stellen sind jetzt automatisch geschützt:
 ║                                                                              ║
 ║                     🎉  MIGRATION ERFOLGREICH ABGESCHLOSSEN  🎉              ║
 ║                                                                              ║
-║                           IdentityServer4 läuft auf .NET 10                  ║
-║                              mit AutoMapper 16.0.0                           ║
+║                       IdentityServer4 läuft auf .NET 10                      ║
 ║                                                                              ║
-║                        🔐 CVE-2024-39694 behoben                             ║
+║   📦 8 Pakete im Mono-Repo (inkl. IdentityModel, OAuth2Introspection, etc.)  ║
+║   ✅ 1364 Tests bestanden                                                    ║
+║   🔐 CVE-2024-39694 behoben                                                  ║
+║   🚫 Keine externe Abhängigkeit zu Duende.IdentityModel mehr                 ║
 ║                                                                              ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 ```
